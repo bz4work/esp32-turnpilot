@@ -2,7 +2,7 @@
 
 ## v0.5.0 · 2026-12-29
 
-- Add optional Kyiv Digital alerts via Chronos. A four-second music-row banner shows the notification time and type. A yellow or red dot remains until a recognized all-clear or disconnect. No API or state synchronization. Verify forwarding on your phone.
+- Forward Kyiv Digital alerts through **0x13 Weibo** in Chronos. The parser accepts short Ukrainian keywords in any case, with or without emoji. A four-second banner shows the time and event. A yellow or red dot stays beside the music title until an all-clear, disconnect or restart.
 - Rename Maps S3 to TurnPilot ESP32, advertise as TurnPilot and display TurnPilot v0.5.
 - Add an optional active-low GPIO5 button with pull-up, 22 ms debounce and a 35 ms startup release check. BOOT retains 12 ms debounce. Overlapping presses cannot trigger two gestures.
 - Keep the S3 display pins and add a C3 profile. Document bare-module pad numbers and the remote switch circuit.

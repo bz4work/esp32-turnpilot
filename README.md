@@ -8,7 +8,7 @@ TurnPilot shows the next turn, distance and street name while your Android phone
 
 *Firmware v0.5.0 · 4 MB flash · No PSRAM required · ILI9341 · 320 × 240 landscape.* These are simulated frames from the firmware renderer. The built-in interface is in Ukrainian. Route text comes from your phone.
 
-[Hardware](#hardware) · [Wiring](#wiring) · [Remote switch](#remote-button) · [Flash](#flash-the-firmware) · [Pair](#pair-with-chronos) · [Controls](#controls) · [Build](#build-from-source) · [Changelog](CHANGELOG.md)
+[Hardware](#hardware) · [Wiring](#wiring) · [Remote switch](#remote-button) · [Flash](#flash-the-firmware) · [Pair](#pair-with-chronos) · [Controls](#controls) · [Kyiv Digital](#kyiv-digital-alerts) · [Build](#build-from-source) · [Changelog](CHANGELOG.md)
 
 ## What the display shows
 
@@ -194,7 +194,26 @@ Brightness uses 20 kHz PWM. The first boot starts at level 5 of 7. After 1.8 sec
 
 ## Kyiv Digital alerts
 
-Enable **Київ Цифровий** in Chronos notification forwarding on Android. TurnPilot reads incoming BLE events only. It does not poll a server or require an API key. Navigation stays visible.
+TurnPilot reads forwarded notifications over BLE. It needs no API key or network connection of its own. Navigation stays visible during each alert.
+
+### Set up forwarding on Android
+
+1. In Chronos, open **Notification → Notification Icons** and enable **0x13 Weibo**.
+2. In **Apps**, enable **Київ Цифровий** (Kyiv Digital).
+3. Use the dropdown beside the app to assign **0x13 Weibo**. Reserve this icon for Kyiv Digital. No Weibo app or account is needed.
+4. Allow alert notifications in Kyiv Digital and make sure Chronos has Android notification access.
+
+TurnPilot checks the icon code first. A generic **Message** icon will not trigger this feature. The icon identifies a forwarding rule and cannot verify the Android sender.
+
+### Test with Chronos
+
+Select **Weibo** in the Chronos notification test. Paste one line at a time into **Your text here**, tap **Send** and wait at least four seconds. Send the all-clear last to remove the test dot.
+
+```text
+01:04 повітряна тривога: Дронова
+01:05 повітряна тривога: Ракетна
+01:06 відбій тривоги
+```
 
 ![Simulated bottom rows showing three independent example alerts and the track after each banner](docs/images/kyiv.png)
 
@@ -208,7 +227,9 @@ Each pair shows the first four seconds and the music row afterwards. Times are c
 
 The dot remains visible even without music. Resetting message counters leaves it alone. A restart or BLE disconnect clears the local state. A missing dot does **not** establish that the city is safe. Always follow official alerts.
 
-ChronosESP32 may label an unrecognized app as Message. [kyiv.h](TurnPilot/kyiv.h) checks the Ukrainian time, heading and emoji or matching body text. It reconstructs a time split at the colon. Generic events cannot authenticate the Android package. Missing fields, changed wording, duplicate deliveries or lookalike notifications can cause missed or incorrect indications. This feature was simulated with sample notifications. Live phone delivery remains unverified.
+[The parser](TurnPilot/kyiv.h) expects a 24-hour time in `HH:MM` format and a Ukrainian heading. It handles mixed case, extra spaces, line breaks and times split between title and body. After **повітряна тривога** it looks for **дронова** or **ракетна**. The colon after the heading and the rest of the sentence are optional. A leading 🟡 or 🔴 can supply the level when the cause is missing. **Відбій тривоги** needs no duration or emoji.
+
+If a test fails, open the serial monitor at **115200 baud**. The `Kyiv 0x13` line reports the match result and byte counts without printing the message. For `match=0`, check the time and wording. If no line appears, check the BLE connection, forwarding permissions and icon assignment.
 
 ## Notifications and privacy
 
@@ -250,7 +271,7 @@ arduino-cli lib install "Adafruit GFX Library@2.0.1" "Adafruit BusIO@1.17.4" "Ad
 | Sender is missing or counts differ | At 115200 baud, look for `nameShown=0`, `skip=repeat` and `skip=summary`. |
 | Track title is empty | Switch tracks and check `titleBytes` in the UART log. The player must expose metadata to Chronos. |
 
-See [testing and release instructions](docs/RELEASING.md) for the host simulator and release checklist. Both v0.5.0 targets compiled. Simulated input, display and call tests passed. Physical validation of this version on the target board and phone remains open.
+See [testing and release instructions](docs/RELEASING.md) for the host simulator and release checklist. Both v0.5.0 targets compiled. Simulated input, display and call tests passed. A real Kyiv Digital all-clear reached an ESP32-S3 via the Weibo mapping during development. Live yellow and red alerts and physical ESP32-C3 operation remain unverified.
 
 ## Contributors and credits
 

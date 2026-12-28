@@ -17,7 +17,7 @@ g++ -O2 -std=c++17 tests/display.cpp -o build/display
 ./build/display
 ```
 
-The simulator uses mock GPIO, BLE, time, drawing and storage. It checks startup inhibition, bounce, overlapping presses, timing windows, wraparound and call status. The display test checks color packing and changed strips. These tests do not exercise the hardware scheduler or electrical noise.
+The simulator uses mock GPIO, BLE, time, drawing and storage. It checks startup inhibition, bounce, overlapping presses, timing windows, wraparound and call status. The simulator also covers the Weibo icon filter, Ukrainian case handling, short alert messages and the four-second all-clear timeout. The display test checks color packing and changed strips. These tests do not exercise the hardware scheduler or electrical noise.
 
 Use the Arduino core and libraries in the [README](../README.md#build-from-source). With the Espressif core installed through Boards Manager, build both targets.
 
@@ -27,6 +27,10 @@ arduino-cli compile --fqbn esp32:esp32:esp32c3:FlashSize=4M,FlashMode=dio,Partit
 ```
 
 For each target use the merged image, never the bare sketch BIN. Retain the bootloader at zero, partition table at 0x8000, OTA data at 0xe000 and application at 0x10000. A merged file may omit trailing erased bytes after the end of the application. Require chip erase. Do not publish an app-only image.
+
+## Phone check
+
+On a connected unit, run the [Chronos notification test](../README.md#test-with-chronos). Confirm yellow, red and then green. Check that the track returns after four seconds and no dot remains after the all-clear. Use a different icon to confirm that unrelated messages do not change the alert state.
 
 ## Publish
 

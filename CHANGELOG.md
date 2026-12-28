@@ -1,4 +1,16 @@
-# Maps S3 changelog
+# TurnPilot ESP32 changelog
+
+## v0.5.0 · 2026-12-29
+
+- Add optional Kyiv Digital alerts via Chronos. A four-second music-row banner shows the notification time and type. A yellow or red dot remains until a recognized all-clear or disconnect. No API or state synchronization. Verify forwarding on your phone.
+- Rename Maps S3 to TurnPilot ESP32, advertise as TurnPilot and display TurnPilot v0.5.
+- Add an optional active-low GPIO5 button with pull-up, 22 ms debounce and a 35 ms startup release check. BOOT retains 12 ms debounce. Overlapping presses cannot trigger two gestures.
+- Keep the S3 display pins and add a C3 profile. Document bare-module pad numbers and the remote switch circuit.
+- Replace the full RGB565 framebuffer and PSRAM comparison buffer with a 4-bit indexed framebuffer and a single RGB565 transfer strip.
+- Switch to 4 MB DIO full installs only. Erase flash before installing. Previous NVS data will be lost.
+- Add switch and display tests. See [release notes](docs/RELEASE-v0.5.0.md).
+
+## Maps S3 history
 
 ## v0.4.1 · 2026-12-28
 

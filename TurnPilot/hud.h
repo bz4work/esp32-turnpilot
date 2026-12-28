@@ -55,7 +55,9 @@ void onMessage(Notification n){
   n.message.trim();
   if(n.icon!=TG && n.icon!=VB){
     KyivEvent event;
-    if(parseKyiv(n,event)){
+    bool matched=parseKyiv(n,event);
+    if(n.icon==0x13) Serial.printf("Kyiv 0x13: match=%d titleBytes=%u bodyBytes=%u\n",int(matched),(unsigned)n.title.length(),(unsigned)n.message.length());
+    if(matched){
       xSemaphoreTake(lockNav,portMAX_DELAY);
       auto &last=incoming.alert;
       if(last.kind!=event.kind || strcmp(last.time,event.time) || event.at-last.at>60000){

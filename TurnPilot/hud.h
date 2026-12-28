@@ -1,9 +1,14 @@
 #pragma once
 #include "font.h"
 Adafruit_ILI9341 lcd(LCD_CS,LCD_DC,LCD_RST);
+#ifdef HUD_HOST
 GFXcanvas16 screen(320,240);
-constexpr char FW_VERSION[]="v0.4.1";
-ChronosESP32 watch("Maps S3");
+#else
+#include "display.h"
+PilotDisplay screen;
+#endif
+constexpr char FW_VERSION[]="v0.5";
+ChronosESP32 watch("TurnPilot");
 constexpr uint16_t mint=0x47d5, white=0xffff, amber=0xfd65, muted=0x9dfb, bg=0x0863;
 SemaphoreHandle_t lockNav=xSemaphoreCreateMutex();
 Navigation pending{},nav{};
@@ -16,7 +21,9 @@ constexpr bool contactsOnly=false; // true restores the v0.3 privacy filter.
 // Optionally add names, e.g. {"Олена","Андрій",nullptr}.
 const char* const trustedNames[]={nullptr};
 constexpr int TG=0x18, VB=0x16;
+#include "kyiv.h"
 struct Phone {
+  KyivEvent alert;
   int tg=0,vb=0,level=-1,app=0;
   bool charging=false,ring=false,awaitingMissed=false,missed=false;
   String caller,sender,track,artist;
@@ -47,6 +54,17 @@ void onMessage(Notification n){
   n.title.trim();
   n.message.trim();
   if(n.icon!=TG && n.icon!=VB){
+    KyivEvent event;
+    if(parseKyiv(n,event)){
+      xSemaphoreTake(lockNav,portMAX_DELAY);
+      auto &last=incoming.alert;
+      if(last.kind!=event.kind || strcmp(last.time,event.time) || event.at-last.at>60000){
+        last=event;
+        phoneDirty=true;
+      }
+      xSemaphoreGive(lockNav);
+      return;
+    }
     // Generic phone notifications only. Never interpret chat text as call status.
     if(n.icon==3 && (missedLabel(n.title) || missedLabel(n.message))){
       xSemaphoreTake(lockNav,portMAX_DELAY);
@@ -269,42 +287,39 @@ String musicLine(const Phone& p,uint32_t now){
 void song(const Phone &p,uint32_t now){
   String text=musicLine(p,now);
   screen.fillRect(0,202,320,38,panel);
-  int span=widthOf(text)-300;
-  if(span<=0){label(text,160,221,304,1,white);return;}
+  using K=SignalKyiv;
+  const auto &a=p.alert;
+  bool banner=a.flashing && now-a.at<4000;
+  bool dot=a.kind!=K::None && (a.kind!=K::Clear || banner);
+  int inset=dot?34:0;
+  if(dot) screen.fillCircle(21,221,13,a.kind==K::Drone?0xffe0:a.kind==K::Clear?green:0xf800);
+  if(banner){
+    String caption=String(a.time)+" "+(a.kind==K::Drone?"Дронова атака":
+      a.kind==K::Missile?"Ракетна загроза":a.kind==K::Clear?"Відбій":"Тривога");
+    label(caption,177,221,270,1,white);
+    return;
+  }
+  int span=widthOf(text)-300+inset;
+  if(span<=0){label(text,160+inset/2,221,304-inset,1,white);return;}
   uint32_t age=now-p.songAt;
   bool intro=age<4000 && p.artist.length();
   uint32_t t=intro?age:(age-(p.artist.length()?4000:0))%(2400u+span*28u);
   int offset=intro?min(span,int((t>500?t-500:0)*span/3000)):min(span,int(t>800?(t-800)/28:0));
-  int x=10-offset;
+  int x=10+inset-offset;
   const char *s=text.c_str();
   while(*s && x<310){
     auto &g=nextChar(s);
     for(int j=0;j<24;j++)
       for(unsigned b=g.rows[j];b;b&=b-1){
         int col=x+__builtin_ctz(b);
-        if(col>=8 && col<311) screen.drawPixel(col,209+j,white);
+        if(col>=8+inset && col<311) screen.drawPixel(col,209+j,white);
       }
     x+=g.advance;
   }
 }
-// Send only changed eight-row strips. A full frame at 20 MHz takes at least 61 ms.
 void flushScreen(){
-#ifdef HUD_HOST
-  return;
-#else
-  static uint16_t* previous=(uint16_t*)ps_malloc(320*240*2);
-  static bool first=true;
-  uint16_t* pixels=screen.getBuffer();
-  if(!previous){lcd.drawRGBBitmap(0,0,pixels,320,240);return;}
-  constexpr int size=320*8;
-  for(int y=0;y<240;y+=8){
-    int k=y*320;
-    if(first || memcmp(previous+k,pixels+k,size*2)){
-      memcpy(previous+k,pixels+k,size*2);
-      lcd.drawRGBBitmap(0,y,pixels+k,320,8);
-    }
-  }
-  first=false;
+#ifndef HUD_HOST
+  screen.flush(lcd);
 #endif
 }
 #include "light.h"
@@ -325,8 +340,8 @@ void render(){
   }
   screen.fillScreen(bg);
   if(!demo && (!online || !nav.active)){
-    label("Maps S3",126,93,210,2,mint);
-    label(FW_VERSION,254,100,90,1,muted);
+    label("TurnPilot",124,93,220,2,mint);
+    label(FW_VERSION,258,100,78,1,muted);
     label(online?"Запусти маршрут у Maps":"Очікую на Chronos",160,139,312,1,white);
 
   }else{
@@ -389,6 +404,9 @@ void tick(){
     incoming.awaitingMissed=incoming.missed=false;
     repeats.reset();
     phoneDirty=true;
+  }
+  if(incoming.alert.flashing && millis()-incoming.alert.at>=4000){
+    incoming.alert.flashing=false; phoneDirty=true;
   }
   if(phoneDirty){
     phone=incoming;

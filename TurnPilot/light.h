@@ -39,13 +39,13 @@ struct BootButton {
   bool raw=false,stable=false,expired=false;
   uint32_t edge=0,start=0;
   Action phase=NONE_KEY,atRelease=NONE_KEY;
-  Action poll(bool down,uint32_t now){
+  Action poll(bool down,uint32_t now,uint32_t debounce){
     if(down!=raw){
       raw=down; edge=now;
       // Sample the visible selection at the release edge, before debouncing.
       if(!down) atRelease=displayed.load();
     }
-    if(stable!=raw && now-edge>=12){
+    if(stable!=raw && now-edge>=debounce){
       stable=raw;
       if(stable){
         start=edge; expired=false; phase=NONE_KEY;
@@ -68,7 +68,8 @@ struct BootButton {
     phase=target;
     return phase==NONE_KEY?HIDE_KEY:phase;
   }
-} bootButton;
+};
+#include "buttons.h"
 
 // Poll independently of SPI transfers and Chronos. The UI owns all PWM and NVS writes.
 #ifndef HUD_HOST
@@ -76,7 +77,7 @@ QueueHandle_t buttonEvents=nullptr;
 bool buttonRunning=false;
 void buttonWorker(void*){
   for(;;){
-    Action event=bootButton.poll(digitalRead(0)==LOW,millis());
+    Action event=readButtons();
     if(event!=NONE_KEY) xQueueSend(buttonEvents,&event,portMAX_DELAY);
     vTaskDelay(max<TickType_t>(1,pdMS_TO_TICKS(3)));
   }
@@ -86,10 +87,10 @@ void startButton(){
   buttonRunning=buttonEvents && xTaskCreate(buttonWorker,"bootKey",3072,nullptr,3,nullptr)==pdPASS;
 }
 Action nextButton(){
-  if(!buttonRunning) return bootButton.poll(digitalRead(0)==LOW,millis());
+  if(!buttonRunning) return readButtons();
   Action a;
   return xQueueReceive(buttonEvents,&a,0)==pdTRUE?a:NONE_KEY;
 }
 #else
-Action nextButton(){return bootButton.poll(digitalRead(0)==LOW,millis());}
+Action nextButton(){return readButtons();}
 #endif

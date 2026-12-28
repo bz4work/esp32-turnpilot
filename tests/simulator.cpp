@@ -8,8 +8,12 @@ struct String:string{
  String substring(int a,int b=99999){return substr(a,b-a);}
 };
 uint32_t tm1=0;
-int pin=1;
-int digitalRead(int){return pin;}
+#if !defined(CONFIG_IDF_TARGET_ESP32C3) && !defined(CONFIG_IDF_TARGET_ESP32S3)
+#define CONFIG_IDF_TARGET_ESP32S3
+#endif
+#include "../TurnPilot/pins.h"
+int pin=1,auxPin=1;
+int digitalRead(int gpio){assert(gpio==TP_BOOT_PIN||gpio==AUX_PIN);return gpio==TP_BOOT_PIN?pin:auxPin;}
 uint32_t millis(){return tm1;}
 enum Config{CF_PBAT,CF_MUSIC,CF_NAV_ICON,CF_NAV_DATA};
 struct Navigation{bool active=false,hasIcon=false; String title,directions,distance,duration;uint32_t iconCRC=0;uint8_t icon[288]={};};
@@ -38,12 +42,12 @@ struct GFXcanvas16{
 };
 struct Adafruit_ILI9341{Adafruit_ILI9341(int,int,int){}void drawRGBBitmap(...){}};struct Log{void printf(...){}} Serial;
 using SemaphoreHandle_t=int;
-int LCD_CS,LCD_DC,LCD_RST,LOW=0,CS_CONTACTS_SIZE=255,portMAX_DELAY;
+int LOW=0,CS_CONTACTS_SIZE=255,portMAX_DELAY;
 int xSemaphoreCreateMutex(){return 0;}
 void xSemaphoreTake(int,int){}
 void xSemaphoreGive(int){}
-constexpr int BL_PIN=4,OUTPUT=1,HIGH=1;
-constexpr bool BL_ACTIVE_HIGH=true;
+constexpr int OUTPUT=1,HIGH=1;
+
 int duty=-1,writes=0;
 struct Preferences{
  int val=5;
@@ -56,7 +60,7 @@ bool ledcWrite(int p,int d){duty=d;return p==4;}
 void ledcDetach(int){}
 void pinMode(int,int){}
 void digitalWrite(int,int){}
-#include  "../MapsS3/hud.h"
+#include  "../TurnPilot/hud.h"
 void step(int ms,int state){pin=state;tm1+=ms;tick();}
 void click(int duration){step(100,0);step(30,0);step(duration-30,1);step(30,1);}
 void beginHold(){step(40,0);step(15,0);}
@@ -68,8 +72,38 @@ void holdFor(int t){
  releaseNow(t-prev);
  assert(displayed.load()==NONE_KEY);
 }
+void remote(int ms,int level){
+  auxPin=level;step(ms,1);
+}
+void checkSwitches(){
+  // A grounded auxiliary input during reset must not become a long press.
+  remote(0,0);remote(40,0);remote(8300,0);remote(30,1);remote(50,1);
+  assert(!demo && brightness==5 && banner==NONE_KEY);
+  // Short noise and bounce on both edges.
+  remote(40,0);remote(18,1);remote(40,1);assert(brightness==5);
+  remote(40,0);remote(6,1);remote(6,0);remote(24,0);
+  remote(35,1);remote(6,0);remote(5,1);remote(24,1);
+  assert(brightness==6);
+  // BOOT joining a remote press must not start a second action.
+  remote(60,0);remote(25,0);step(30,0);auxPin=1;step(10,0);step(26,0);
+  assert(brightness==7);
+  step(30,1);step(30,1);assert(brightness==7);
+  onMessage({TG,"Tom","Telegram","test"});
+  remote(60,0);remote(25,0);remote(2000,0);
+  assert(banner==SHOW_CLEAR && phone.tg);
+  remote(300,1);remote(25,1);assert(!phone.tg&&!demo);
+  for(int k=0;k<2;k++){
+    remote(60,0);remote(25,0);remote(2000,0);remote(2000,0);remote(2000,0);
+    assert(banner==SHOW_DEMO);
+    remote(300,1);remote(25,1);assert(demo==(k==0));
+  }
+  remote(60,0);remote(25,0);remote(8100,0);remote(80,1);remote(30,1);
+  assert(!demo&&brightness==7);
+  for(int k=0;k<5;k++)click(70);
+  assert(brightness==5);step(1900,1);
+}
 int main(){
- connection(true);tick();initLight();
+ connection(true);tick();initLight();checkSwitches();
  for(int i=0;i<14;i++){click(60);assert(brightness==(5+i)%7+1);}
  step(1900,1);assert(!showLight);
  onMessage({TG,"Олена","Telegram","a"});
@@ -97,5 +131,27 @@ int main(){
  connection(true);tick();demo=true;demoAt=0;demoClearedAt=0;showLight=false;int frame=20;
  for(int ms:{600,7200,15600,17200,21000}){tm1=ms;render();screen.save(frame++);}
  showLight=true;brightness=5;tm1=4900;render();screen.save(25);
+ demo=false;showLight=false;tm1=30000;
+ incoming.track="Дорога додому";
+ KyivEvent tmp;
+ assert(!parseKyiv({TG,"🔴 19:40 повітряна тривога","Telegram","Ракетна загроза в місті."},tmp));
+ assert(!parseKyiv({3,"Київ Цифровий","Message","Новини міста"},tmp));
+ assert(!parseKyiv({3,"🟢 25","Message","59 відбій тривоги"},tmp));
+ onMessage({3,"🟡 16","Message","59 повітряна тривога: Дронова атака на місто."});
+ tick();render();assert(screen.buf[221][21]==0xffe0);screen.save(31);
+ assert(!strcmp(phone.alert.time,"16:59"));
+ tm1+=4000;tick();render();screen.save(32);assert(screen.buf[221][21]==0xffe0);
+ onMessage({3,"Київ Цифровий","Message","🔴 19:40 повітряна тривога\nРакетна загроза в місті."});
+ tick();render();assert(screen.buf[221][21]==0xf800);screen.save(33);
+ assert(phone.alert.kind==SignalKyiv::Missile);
+ assert(widthOf("19:40 Ракетна загроза")<=270);
+ assert(widthOf("19:40 Тривога")<=270);
+ holdFor(2500);assert(phone.alert.kind==SignalKyiv::Missile);
+ tm1+=6000;tick();render();screen.save(34);
+ onMessage({3,"🟢 17","Message","40 відбій тривоги: Небезпека тривала 41 хвилину."});
+ tick();render();assert(screen.buf[221][21]==green);screen.save(35);
+ tm1+=3999;tick();render();assert(screen.buf[221][21]==green);
+ tm1++;tick();render();assert(screen.buf[221][21]==panel);screen.save(36);
+ assert(parseKyiv({3,"16","Message","59 повітряна тривога: Дронова атака на місто."},tmp));
  puts("PASS");
 }

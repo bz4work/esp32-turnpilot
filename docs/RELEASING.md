@@ -1,42 +1,39 @@
-# Publishing Maps S3 v0.4.1
+# Preparing a TurnPilot ESP32 release
 
-## Check the repository
+## Verification
 
-The repository root should contain `README.md`, `MapsS3/`, `docs/`, `tests/`, `licenses/` and `CHANGELOG.md`. Keep the relative paths so GitHub can display the images. The outer delivery folder and compiled binaries do not need to be committed.
+Keep the BLE name, abbreviated idle label, release tag, README, asset names and changelog in sync. The idle label deliberately omits a zero patch number. Keep the old release notes as history.
 
-1. Confirm `FW_VERSION` in `MapsS3/hud.h` matches the tag. Use the exact sketch that produced the binaries.
-2. Commit and push the files. Open the rendered README on GitHub and check the three images.
-3. In a separate download directory, verify the release assets against `SHA256SUMS.txt`. In PowerShell use `Get-FileHash *.bin, *.zip -Algorithm SHA256`. In a POSIX shell with GNU coreutils use `sha256sum -c SHA256SUMS.txt`.
-4. Check the full image on a spare board and the app-only update on a matching app0 installation if possible. Report any checks you did not run in the release notes.
-
-## Run the simulator
-
-From the repository root on Linux or WSL with GCC and libstdc++ installed, run
+From the repository root, use GCC on Linux or WSL with libstdc++ to run the tests.
 
 ```sh
+set -e
 mkdir -p build
-g++ -std=c++17 -DHUD_HOST tests/simulator.cpp -o build/simulator
-(cd build && ./simulator)
+for chip in ESP32S3 ESP32C3; do
+  g++ -O2 -std=c++17 -DHUD_HOST -DCONFIG_IDF_TARGET_$chip tests/simulator.cpp -o build/$chip
+  (cd build && ./$chip)
+done
+g++ -O2 -std=c++17 tests/display.cpp -o build/display
+./build/display
 ```
 
-The program must print `PASS`. It also writes PPM snapshots to the working directory. It uses the actual firmware headers with mock hardware and simplified drawing primitives. It exercises button timing, brightness, call status and demo state. It does not validate a real BLE connection, electrical behavior, display orientation or the physical SPI panel.
+The simulator uses mock GPIO, BLE, time, drawing and storage. It checks startup inhibition, bounce, overlapping presses, timing windows, wraparound and call status. The display test checks color packing and changed strips. These tests do not exercise the hardware scheduler or electrical noise.
 
-## Create the GitHub release
+Use the Arduino core and libraries in the [README](../README.md#build-from-source). With the Espressif core installed through Boards Manager, build both targets.
 
-1. Open **Releases → Draft a new release**. If the repository has no releases yet, use **Create a new release**.
-2. Open **Choose a tag**. Select the existing `v0.4.1` tag if it points to the intended commit. Otherwise enter `v0.4.1`, choose **Create new tag** and check the target branch or commit. Do not move an already published tag silently.
-3. Set the title to **Maps S3 v0.4.1**. Copy the description from [the release notes](RELEASE-v0.4.1.md).
-4. Drag the following four files into the release attachment area. The two BIN files have different purposes.
+```sh
+arduino-cli compile --fqbn esp32:esp32:esp32s3:FlashSize=4M,FlashMode=dio,PartitionScheme=default,PSRAM=disabled --output-dir build/s3 TurnPilot
+arduino-cli compile --fqbn esp32:esp32:esp32c3:FlashSize=4M,FlashMode=dio,PartitionScheme=default --output-dir build/c3 TurnPilot
+```
 
-| Asset | Purpose |
-| --- | --- |
-| `MapsS3-v0.4.1-full.bin` | First install at `0x0` |
-| `MapsS3-v0.4.1-app.bin` | Stock app0 upgrade at `0x10000` |
-| `MapsS3-v0.4.1-sketch.zip` | Arduino sketch folder with header files and notices |
-| `SHA256SUMS.txt` | Integrity checks for the three files above |
+For each target use the merged image, never the bare sketch BIN. Retain the bootloader at zero, partition table at 0x8000, OTA data at 0xe000 and application at 0x10000. A merged file may omit trailing erased bytes after the end of the application. Require chip erase. Do not publish an app-only image.
 
-5. Save a draft if you want to review the files. When ready, publish and check that the release page displays the four assets plus GitHub's automatic **Source code (zip)** and **Source code (tar.gz)** links.
+## Publish
 
-If the tag already has a release, open it and use **Edit** to attach files instead of making a second tag. GitHub generates source archives from the tagged commit. They include the repository documentation, while the optional sketch ZIP is a smaller Arduino-oriented download.
+1. Commit the repository files and push. Keep the compiled assets outside the repository.
+2. Go to **Releases → Draft a new release** and select or create tag `v0.5.0` on the correct commit.
+3. Use **TurnPilot ESP32 v0.5.0** as the title. Paste [the release notes](RELEASE-v0.5.0.md).
+4. Verify the files with `sha256sum -c SHA256SUMS.txt` in the assets folder or compare PowerShell `Get-FileHash *.bin, *.zip` output with that file.
+5. Attach both target-specific full images, the sketch ZIP and SHA256SUMS.txt. Check the correct device names before publishing. GitHub generates the full source archives automatically.
 
-[GitHub release management](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository) · [About releases and automatic archives](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+[GitHub release documentation](https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository)

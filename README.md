@@ -77,7 +77,25 @@ Open **Releases → Maps S3 v0.4.1 → Assets** on GitHub. Download **one** bina
 
 The full image replaces the bootloader, partition table, NVS settings and application. Back up any existing firmware first. The app-only update preserves brightness in NVS on the supported layout. Do not erase flash before that update.
 
+### Windows quick start with ESP_Flasher
+
+Use [Jason2866 / ESP_Flasher](https://github.com/Jason2866/ESP_Flasher/releases) for a **full installation** on Windows. The standalone app needs no Arduino IDE or Python installation. These steps follow [ESP_Flasher v4.9.0](https://github.com/Jason2866/ESP_Flasher/releases/tag/v4.9.0).
+
+> **Select only `MapsS3-v0.4.1-full.bin` in ESP_Flasher.** The flasher detects the merged image and writes it at `0x0` automatically. Its separate handling of application binaries assumes a different partition layout. To keep saved brightness, use the [app-only PowerShell update](#windows-powershell) instead.
+
+1. Download `ESP-Flasher-Windows.zip` for an Intel or AMD PC, or `ESP-Flasher-Windows-arm.zip` for Windows on ARM. Extract the ZIP and run the included executable.
+2. Connect the DevKit to its **USB-UART** port using a data cable. Close any serial monitor using that port.
+3. Choose the board's COM port under **Serial Port** and click **Connect**. If the port is missing, enable **Advanced** and refresh the port list.
+4. Click **Browse** next to **Select Firmware**. Choose `MapsS3-v0.4.1-full.bin` from the Maps S3 release. Leave the baud rate at its default for the first attempt.
+5. Before writing, open **Advanced** and check **Erase flash**. In v4.9.0 the default is a whole-chip erase, including when Advanced is hidden. Back up anything important first. To skip the whole-chip erase, leave Advanced open and clear the checkbox. **The full image still overwrites NVS**, including saved brightness.
+6. Click **Flash ESP** and leave the cable connected until the success message appears. If the board does not restart, press **RST** with BOOT released.
+7. Confirm **Maps S3 v0.4.1** appears. Skip Improv WiFi setup. Maps S3 uses Bluetooth. [Pair with Chronos](#pair-with-chronos) or [try the demo](#controls).
+
+If connecting fails, hold BOOT, press and release RST, then release BOOT. Retry flashing. Check the selected COM port again if Windows reassigns it.
+
 ### Windows PowerShell
+
+Use this method for an **app-only upgrade**, a flash backup or a full installation from the command line.
 
 Connect the USB-UART port, close the serial monitor and replace `COM5` with your port. Run these commands from the download folder.
 
@@ -98,7 +116,7 @@ py -m esptool --chip esp32s3 --port COM5 read_flash 0x0 0x1000000 backup-before-
 py -m esptool --chip esp32s3 --port COM5 --baud 460800 write_flash 0x0 MapsS3-v0.4.1-full.bin
 ```
 
-**Or upgrade an existing stock installation**
+**App-only upgrade from stock v0.3 or v0.4**
 
 ```powershell
 py -m esptool --chip esp32s3 --port COM5 --baud 460800 write_flash 0x10000 MapsS3-v0.4.1-app.bin

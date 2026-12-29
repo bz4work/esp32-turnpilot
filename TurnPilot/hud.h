@@ -7,7 +7,7 @@ GFXcanvas16 screen(320,240);
 #include "display.h"
 PilotDisplay screen;
 #endif
-constexpr char FW_VERSION[]="v0.5";
+#include "brand.h"
 ChronosESP32 watch("TurnPilot");
 constexpr uint16_t mint=0x47d5, white=0xffff, amber=0xfd65, muted=0x9dfb, bg=0x0863;
 SemaphoreHandle_t lockNav=xSemaphoreCreateMutex();
@@ -138,7 +138,7 @@ void receiveNav(Config event,uint32_t pos,uint32_t crc){
       String artist=watch.getMusicInfo().artist; artist.trim();
       if(artist!=incoming.artist){
         incoming.artist=artist;
-        if(incoming.track.length() && millis()-incoming.songAt>=4000) incoming.songAt=millis();
+        if(incoming.track.length()) incoming.songAt=millis();
       }
       incoming.artistAt=millis();
     }else{
@@ -281,13 +281,13 @@ void statusBar(const Phone &p,uint32_t now){
     if(h) screen.fillRect(305,27-h,9,h,c);
   }
 }
-String musicLine(const Phone& p,uint32_t now){
+String musicLine(const Phone& p){
   if(!p.track.length()) return "";
-  if(now-p.songAt<4000 && p.artist.length()) return p.artist+" — "+p.track;
+  if(p.artist.length()) return p.artist+" — "+p.track;
   return p.track;
 }
 void song(const Phone &p,uint32_t now){
-  String text=musicLine(p,now);
+  String text=musicLine(p);
   screen.fillRect(0,202,320,38,panel);
   using K=SignalKyiv;
   const auto &a=p.alert;
@@ -304,9 +304,8 @@ void song(const Phone &p,uint32_t now){
   int span=widthOf(text)-300+inset;
   if(span<=0){label(text,160+inset/2,221,304-inset,1,white);return;}
   uint32_t age=now-p.songAt;
-  bool intro=age<4000 && p.artist.length();
-  uint32_t t=intro?age:(age-(p.artist.length()?4000:0))%(2400u+span*28u);
-  int offset=intro?min(span,int((t>500?t-500:0)*span/3000)):min(span,int(t>800?(t-800)/28:0));
+  uint32_t t=age%(2400u+span*28u);
+  int offset=min(span,int(t>800?(t-800)/28:0));
   int x=10+inset-offset;
   const char *s=text.c_str();
   while(*s && x<310){
@@ -342,9 +341,14 @@ void render(){
   }
   screen.fillScreen(bg);
   if(!demo && (!online || !nav.active)){
-    label("TurnPilot",124,93,220,2,mint);
-    label(FW_VERSION,258,100,78,1,muted);
-    label(online?"Запусти маршрут у Maps":"Очікую на Chronos",160,139,312,1,white);
+#ifdef HUD_HOST
+    for(int y=logoTop;y<logoTop+tp_logo_240_h;y++)
+      logoRow(y,[&](int x,uint16_t color){screen.drawPixel(x,y,color);});
+#else
+    screen.showLogo();
+#endif
+    label(DISPLAY_VERSION,160,123,300,1,muted);
+    label(online?"Запусти маршрут у Maps":"Очікую на Chronos",160,165,312,1,white);
 
   }else{
     bool stale=!demo && now-lastData>=30000;

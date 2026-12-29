@@ -2,7 +2,7 @@
 
 ## Verification
 
-Keep the BLE name, abbreviated idle label, release tag, README, asset names and changelog in sync. The idle label deliberately omits a zero patch number. Keep the old release notes as history.
+Keep the BLE name, abbreviated idle label, release tag, README, asset names and changelog in sync. In [brand.h](../TurnPilot/brand.h), use a four-character version such as `v0.6`. Set `TP_RC` to the candidate number for test builds and to `0` before building both final images. Keep the old release notes as history.
 
 From the repository root, use GCC on Linux or WSL with libstdc++ to run the tests.
 
@@ -35,8 +35,8 @@ On a connected unit, run the [Chronos notification test](../README.md#test-with-
 ## Publish
 
 1. Commit the repository files and push. Keep the compiled assets outside the repository.
-2. Go to **Releases → Draft a new release** and select or create tag `v0.5.0` on the correct commit.
-3. Use **TurnPilot ESP32 v0.5.0** as the title. Paste [the release notes](RELEASE-v0.5.0.md).
+2. Go to **Releases → Draft a new release** and select or create tag `v0.6` on the correct commit.
+3. Use **TurnPilot ESP32 v0.6** as the title. Paste [the release notes](RELEASE-v0.6.md).
 4. Verify the files with `sha256sum -c SHA256SUMS.txt` in the assets folder or compare PowerShell `Get-FileHash *.bin, *.zip` output with that file.
 5. Attach both target-specific full images, the sketch ZIP and SHA256SUMS.txt. Check the correct device names before publishing. GitHub generates the full source archives automatically.
 

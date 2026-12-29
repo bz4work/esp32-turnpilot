@@ -35,5 +35,11 @@ int main(){
   for(int i=0;i<76800;i++) screen.drawPixel(i%320,i/320,colors[i%13]);
   screen.flush(sink);
   for(int i=0;i<76800;i++) assert(sink.image[i/320][i%320]==colors[i%13]);
+  screen.fillScreen(0x0863);screen.showLogo();screen.flush(sink);
+  for(int i=0;i<11520;i++) assert(sink.image[logoTop+i/240][logoLeft+i%240]==(tp_logo_240[i]?tp_logo_240[i]:0x0863));
+  int count=sink.writes;
+  screen.flush(sink);assert(sink.writes==count);
+  screen.fillScreen(0x0863);screen.flush(sink);
+  for(int i=0;i<11520;i++)assert(sink.image[logoTop+i/240][logoLeft+i%240]==0x0863);
   puts("Display PASS");
 }

@@ -1,22 +1,35 @@
-# TurnPilot ESP32
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/TurnPilot-white.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/TurnPilot-dark.svg">
+  <img src="docs/images/TurnPilot-dark.svg" alt="TurnPilot" width="100%">
+</picture>
 
-**Turn-by-turn Google Maps directions on a 2.4-inch SPI display with an ESP32-S3 or ESP32-C3.**
+# TurnPilot ESP32 · v0.6
 
-TurnPilot shows the next turn, distance and street name while your Android phone handles GPS and routing. The display connects over Bluetooth Low Energy (BLE) through Chronos. It needs no separate GPS receiver, Wi-Fi connection or Google Maps API key.
+TurnPilot displays turn-by-turn Google Maps directions, calls, notifications and music on a 2.4-inch ILI9341 screen. Your Android phone handles GPS and routing. Chronos forwards updates over Bluetooth Low Energy. No separate GPS receiver, Wi-Fi connection or Google Maps API key is required.
 
-![TurnPilot showing a turn, a Telegram sender and an incoming call](docs/images/interface.png)
+> [!WARNING]
+> **Keep your attention on the road.** Set up TurnPilot before you ride or drive. Pull over safely before adjusting the device or reading notifications. Always follow traffic signs and road conditions. Directions and alerts can be delayed, incomplete or wrong.
+>
+> **Build and use TurnPilot at your own risk.** Check the wiring, supply voltage and mounting before use. Keep the display and cables clear of your view, instruments and controls. To the extent permitted by applicable law, the author and contributors accept no liability for injury, loss or damage arising from assembly, wiring, installation, use or failure of this project.
 
-*Firmware v0.5.0 · 4 MB flash · No PSRAM required · ILI9341 · 320 × 240 landscape.* These are simulated frames from the firmware renderer. The built-in interface is in Ukrainian. Route text comes from your phone.
+[Download v0.6](https://github.com/bz4work/esp32-turnpilot/releases/tag/v0.6) · [Hardware](#hardware) · [Wiring](#wiring) · [Remote switch](#remote-button) · [Flash](#flash-the-firmware) · [Pair](#pair-with-chronos) · [Controls](#controls) · [Kyiv Digital](#kyiv-digital-alerts) · [Build](#build-from-source) · [Changelog](CHANGELOG.md)
 
-[Hardware](#hardware) · [Wiring](#wiring) · [Remote switch](#remote-button) · [Flash](#flash-the-firmware) · [Pair](#pair-with-chronos) · [Controls](#controls) · [Kyiv Digital](#kyiv-digital-alerts) · [Build](#build-from-source) · [Changelog](CHANGELOG.md)
+## Hardware testing
+
+The maintainer tested **v0.6 RC3 on an ESP32-S3 N16R8 DevKit with a 2.4-inch SPI ILI9341**. The final firmware uses the same code with the release candidate suffix turned off. The ESP32-C3 build passed compilation and simulator tests. Physical C3 testing is pending.
 
 ## What the display shows
+
+![TurnPilot v0.6 idle screen, navigation, Telegram notification and incoming call](docs/images/interface.png)
+
+*Simulated 320 × 240 frames from the v0.6 renderer. The interface is in Ukrainian. Directions and music metadata come from the phone.*
 
 | Area | During navigation | When something changes |
 | --- | --- | --- |
 | Top | Bluetooth status, phone battery and separate Telegram and Viber counters | A sender or incoming caller appears for up to four seconds. A ringing handset stays visible if the phone keeps ringing. |
 | Center | Maneuver icon, distance to the turn, remaining trip distance and duration, plus two lines of directions | A missing icon appears as a dash. A new maneuver replaces the previous one. |
-| Bottom | Current track title in white, with scrolling for long titles | Artist and title appear together for four seconds when available. Brightness feedback temporarily uses this row. |
+| Bottom | Scrolling music metadata in white | The artist stays beside the title. Long lines scroll, and the title appears alone if the artist is unavailable. Brightness feedback temporarily uses this row. |
 
 The Bluetooth symbol is white when connected and crossed out in red when disconnected. The battery and percentage turn red at **15% or below**. They stay hidden until Chronos sends a reading.
 
@@ -35,7 +48,7 @@ A turn arrow and distance are enough to use the display. The phone retains the f
 
 ## Hardware
 
-**Already using Maps S3 on a DevKit N16R8?** Keep every existing display connection. Add a normally open switch between **GPIO5 and GND** if you want a remote control. Flash the S3 full image and select **TurnPilot** in Chronos. The idle display reads **TurnPilot v0.5**. The release tag is **v0.5.0**.
+**Already using Maps S3 on a DevKit N16R8?** Keep every existing display connection. Add a normally open switch between **GPIO5 and GND** if you want a remote control. Flash the S3 full image and select **TurnPilot** in Chronos. The idle display reads **TurnPilot v0.6**. The GitHub release tag is **v0.6**.
 
 ![ESP32-S3 DevKit and SPI ILI9341 with the S3 signal map](docs/images/hardware.png)
 
@@ -50,7 +63,7 @@ Each build targets a 4 MB DIO flash layout at 80 MHz and uses no PSRAM. A 16 MB 
 | ESP32-C3-DevKitM-1, ESP32-C3-MINI-1 / 1U | C3 | Choose 4 MB or larger, e.g. MINI-1-N4X. Use the C3 column. |
 | ESP32-C3-WROOM-02 / 02U | C3 | N4 or H4 with 4 MB flash. Different pad numbers from C3-MINI. |
 
-These are pin-compatible candidates for the indicated builds. Both targets were compiled and simulated. Individual boards, radio performance and cable noise have not been bench-tested for v0.5.0. Check your board schematic for shared peripherals. Avoid Octal-flash variants, 2 MB boards and modules with conflicting pin use. Neither binary targets the original ESP32, S2, C6 or H2.
+Check your board schematic for shared peripherals. Avoid Octal-flash variants, 2 MB boards and modules with conflicting pin use. Neither binary targets the original ESP32, S2, C6 or H2.
 
 ### Parts
 
@@ -125,21 +138,21 @@ Reference sheets: [S3-WROOM-1](https://documentation.espressif.com/esp32-s3-wroo
 
 ## Flash the firmware
 
-Grab **one** full binary from [TurnPilot ESP32 v0.5.0](https://github.com/bz4work/esp32-turnpilot/releases/tag/v0.5.0). Verify the chip family on the module shield first.
+Grab **one** full binary from [TurnPilot ESP32 v0.6](https://github.com/bz4work/esp32-turnpilot/releases/tag/v0.6). Verify the chip family on the module shield first.
 
 | Target | Full firmware | Address |
 | --- | --- | --- |
-| ESP32-S3 including N16R8 | `TurnPilot-v0.5.0-ESP32-S3-full.bin` | `0x0` |
-| ESP32-C3 | `TurnPilot-v0.5.0-ESP32-C3-full.bin` | `0x0` |
+| ESP32-S3 including N16R8 | `TurnPilot-v0.6-ESP32-S3-full.bin` | `0x0` |
+| ESP32-C3 | `TurnPilot-v0.6-ESP32-C3-full.bin` | `0x0` |
 
-**Back up anything important before erasing.** The release uses a new partition layout. A full erase removes all previous firmware, settings and other data, including saved brightness. There is no app-only update for this release.
+**Back up anything important before erasing.** A full erase removes all previous firmware, settings and other data, including saved brightness. There is no app-only update for this release.
 
 ### Windows quick start with ESP_Flasher
 
 1. Download [Jason2866 / ESP_Flasher](https://github.com/Jason2866/ESP_Flasher/releases). Extract the Windows ZIP and run the executable. No Python or Arduino IDE is needed.
 2. Connect via USB-UART, close the serial monitor and choose the correct COM port. Click **Connect**.
 3. Click **Browse** and select the full BIN for your chip. Check **Advanced → Erase flash**. The merged image starts at zero automatically.
-4. Click **Flash ESP**, wait for success and press **RST** with BOOT released. Skip Improv WiFi. The idle screen should read **TurnPilot v0.5**.
+4. Click **Flash ESP**, wait for success and press **RST** with BOOT released. Skip Improv WiFi. The idle screen should read **TurnPilot v0.6**.
 5. If the connection fails, hold BOOT, tap RST and release BOOT. Retry at 115200 baud. On a bare module, pull EN low momentarily instead of tapping RST.
 
 ### PowerShell alternative
@@ -148,21 +161,21 @@ Run from the download folder. Replace `COM5` and select only the block for your 
 
 ```powershell
 py -m pip install "esptool==4.8.1"
-Get-FileHash .\TurnPilot-v0.5.0-*.bin -Algorithm SHA256
+Get-FileHash .\TurnPilot-v0.6-*.bin -Algorithm SHA256
 ```
 
 **ESP32-S3**
 
 ```powershell
 py -m esptool --chip esp32s3 --port COM5 erase_flash
-py -m esptool --chip esp32s3 --port COM5 write_flash 0x0 TurnPilot-v0.5.0-ESP32-S3-full.bin
+py -m esptool --chip esp32s3 --port COM5 write_flash 0x0 TurnPilot-v0.6-ESP32-S3-full.bin
 ```
 
 **ESP32-C3**
 
 ```powershell
 py -m esptool --chip esp32c3 --port COM5 erase_flash
-py -m esptool --chip esp32c3 --port COM5 write_flash 0x0 TurnPilot-v0.5.0-ESP32-C3-full.bin
+py -m esptool --chip esp32c3 --port COM5 write_flash 0x0 TurnPilot-v0.6-ESP32-C3-full.bin
 ```
 
 If your carrier has no auto-reset circuit, manually re-enter download mode between commands.
@@ -227,7 +240,7 @@ Each pair shows the first four seconds and the music row afterwards. Times are c
 
 The dot remains visible even without music. Resetting message counters leaves it alone. A restart or BLE disconnect clears the local state. A missing dot does **not** establish that the city is safe. Always follow official alerts.
 
-[The parser](TurnPilot/kyiv.h) expects a 24-hour time in `HH:MM` format and a Ukrainian heading. It handles mixed case, extra spaces, line breaks and times split between title and body. After **повітряна тривога** it looks for **дронова** or **ракетна**. The colon after the heading and the rest of the sentence are optional. A leading 🟡 or 🔴 can supply the level when the cause is missing. **Відбій тривоги** needs no duration or emoji.
+[The parser](TurnPilot/kyiv.h) expects a 24-hour time in `HH:MM` format and a Ukrainian heading. It handles mixed case, extra spaces, line breaks and times split between title and body. After **повітряна тривога** it looks for **дронова** or **ракетна**. The colon after the heading and the rest of the sentence are optional. A leading 🟡 or 🔴 can supply the level when the cause is missing. An all-clear requires the time and **відбій тривоги**, for example `01:06 відбій тривоги`. The green emoji and the duration of the alert are optional.
 
 If a test fails, open the serial monitor at **115200 baud**. The `Kyiv 0x13` line reports the match result and byte counts without printing the message. For `match=0`, check the time and wording. If no line appears, check the BLE connection, forwarding permissions and icon assignment.
 
@@ -257,7 +270,7 @@ arduino-cli lib install "ChronosESP32@1.9.1" "ESP32Time@2.0.6" "NimBLE-Arduino@2
 arduino-cli lib install "Adafruit GFX Library@2.0.1" "Adafruit BusIO@1.17.4" "Adafruit ILI9341@1.7.1"
 ```
 
-[pins.h](TurnPilot/pins.h) selects the GPIO map at compile time. [buttons.h](TurnPilot/buttons.h) arbitrates both switches. [display.h](TurnPilot/display.h) packs two pixels per byte. [light.h](TurnPilot/light.h) handles PWM and button timing. [events.h](TurnPilot/events.h) filters notification events. [hud.h](TurnPilot/hud.h) handles BLE callbacks, rendering and the displayed version.
+[pins.h](TurnPilot/pins.h) selects the GPIO map at compile time. [buttons.h](TurnPilot/buttons.h) arbitrates both switches. [display.h](TurnPilot/display.h) packs two pixels per byte. [light.h](TurnPilot/light.h) handles PWM and button timing. [events.h](TurnPilot/events.h) filters notification events. [hud.h](TurnPilot/hud.h) handles BLE callbacks and rendering. [brand.h](TurnPilot/brand.h) sets the version and centers the 240 × 48 logo.
 
 ## Troubleshooting
 
@@ -271,7 +284,7 @@ arduino-cli lib install "Adafruit GFX Library@2.0.1" "Adafruit BusIO@1.17.4" "Ad
 | Sender is missing or counts differ | At 115200 baud, look for `nameShown=0`, `skip=repeat` and `skip=summary`. |
 | Track title is empty | Switch tracks and check `titleBytes` in the UART log. The player must expose metadata to Chronos. |
 
-See [testing and release instructions](docs/RELEASING.md) for the host simulator and release checklist. Both v0.5.0 targets compiled. Simulated input, display and call tests passed. A real Kyiv Digital all-clear reached an ESP32-S3 via the Weibo mapping during development. Live yellow and red alerts and physical ESP32-C3 operation remain unverified.
+See [hardware testing](#hardware-testing) for device results and [testing and release instructions](docs/RELEASING.md) for simulator checks.
 
 ## Contributors and credits
 

@@ -1,4 +1,4 @@
-// TurnPilot ESP32 0.5.0 • based on retweakeverything/esp32-oled-maps-hud (MIT)
+// TurnPilot ESP32 0.6 • based on retweakeverything/esp32-oled-maps-hud (MIT)
 #include <ChronosESP32.h>
 #include <Adafruit_ILI9341.h>
 #include <SPI.h>

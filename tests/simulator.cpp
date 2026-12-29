@@ -132,7 +132,7 @@ int main(){
  for(int ms:{600,7200,15600,17200,21000}){tm1=ms;render();screen.save(frame++);}
  showLight=true;brightness=5;tm1=4900;render();screen.save(25);
  demo=false;showLight=false;tm1=30000;
- incoming.track="Дорога додому";
+ incoming.artist="Обрій";incoming.track="Дорога";
  KyivEvent tmp;
  auto checkKyiv=[](String text,SignalKyiv kind){
    KyivEvent parsed;
@@ -175,5 +175,33 @@ int main(){
  tm1+=3999;tick();render();assert(screen.buf[221][21]==green);
  tm1++;tick();render();assert(screen.buf[221][21]==panel);screen.save(36);
  assert(parseKyiv({0x13,"16","Weibo","59 повітряна тривога: Дронова атака на місто."},tmp));
+ assert(widthOf(DISPLAY_VERSION)<=300);
+ assert(widthOf(FW_VERSION)<=56); for(int a=0;a<10;a++)for(int b=0;b<10;b++)assert(widthOf(String("v")+String(a)+"."+String(b))<=56);
+ connection(true);tick();showLight=false;demo=false;
+ watch.title="Дорога додому";watch.artist="Обрій";
+ receiveNav(CF_MUSIC,1,0);receiveNav(CF_MUSIC,2,0);
+ tm1+=5000;tick();render();
+ assert(musicLine(phone)=="Обрій — Дорога додому");
+ phone.level=84;phone.tg=2;phone.vb=1;render();screen.save(60);
+ nav.active=true;nav.hasIcon=true;nav.title="250 м";nav.distance="12 км";nav.duration="24 хв";
+ nav.directions="вулиця Хрещатик";complete=true;lastData=tm1;
+ for(int y=0;y<48;y++)for(int x=0;x<48;x++){
+   if((x>=10&&x<17&&y>=10&&y<43)||(x>=10&&x<34&&y>=10&&y<17)||
+      (x>=31&&x<=43&&abs(y-13)<=43-x))nav.icon[y*6+x/8]|=128>>(x%8);
+ }
+ render();screen.save(62);
+ phone.app=TG;phone.sender="Олена";phone.msgAt=tm1;render();screen.save(63);
+ phone.ring=true;phone.caller="Андрій";phone.ringAt=tm1;render();screen.save(64);
+ phone.ring=false;phone.app=0;nav.active=false;complete=false;
+ 
+ watch.title="Назва треку з довгим продовженням";
+ receiveNav(CF_MUSIC,1,0);tick();assert(musicLine(phone)==watch.title);
+ watch.artist="Виконавець";receiveNav(CF_MUSIC,2,0);tick();
+ onMessage({0x13,"01","Weibo","04 повітряна тривога: Дронова"});
+ tick();tm1+=4001;tick();render();
+ assert(screen.buf[221][21]==0xffe0);
+ assert(musicLine(phone)==watch.artist+" — "+watch.title);screen.save(61);
+ tm1+=7000;tick();render();assert(screen.buf[221][21]==0xffe0);
+ assert(musicLine(phone)==watch.artist+" — "+watch.title);
  puts("PASS");
 }

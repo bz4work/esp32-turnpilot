@@ -1,5 +1,12 @@
 # TurnPilot ESP32 changelog
 
+## v0.6 · 2026-12-29
+
+- Center the TurnPilot helmet logo above the version and connection prompt on the idle screen.
+- Keep the artist and track title together while music plays. Scroll longer lines and reserve space for the Kyiv Digital indicator.
+- Add a theme-aware README banner, riding and wiring precautions, updated simulator frames and the ESP32-S3 hardware test status.
+- Keep the v0.5 pin assignments, BLE name and controls. See the [release notes](docs/RELEASE-v0.6.md).
+
 ## v0.5.0 · 2026-12-29
 
 - Forward Kyiv Digital alerts through **0x13 Weibo** in Chronos. The parser accepts short Ukrainian keywords in any case, with or without emoji. A four-second banner shows the time and event. A yellow or red dot stays beside the music title until an all-clear, disconnect or restart.
